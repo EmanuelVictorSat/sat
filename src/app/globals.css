@@ -8,7 +8,8 @@
 	--color-limao: #c6f432;
 	--color-superficie: #0d0d0d;
 	--color-erro: #ff6b6b;
-	--font-display: "Orbitron", sans-serif;
+	/* --font-orbitron é injetada pelo next/font no <html> (src/app/layout.tsx) */
+	--font-display: var(--font-orbitron), ui-sans-serif, system-ui, sans-serif;
 }
 
 @layer base {
