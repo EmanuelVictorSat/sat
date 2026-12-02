@@ -1,31 +1,43 @@
 {
-  "name": "sat",
-  "version": "1.0.0",
-  "description": "Sistema Web acadêmico para simulação de serviços financeiros, com foco em câmbio de moedas e empréstimos.",
-  "main": "index.js",
-  "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview",
-    "check": "biome check js css",
-    "format": "biome format --write js css"
-  },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/EmanuelVictorSat/sat.git"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "module",
-  "bugs": {
-    "url": "https://github.com/EmanuelVictorSat/sat/issues"
-  },
-  "homepage": "https://github.com/EmanuelVictorSat/sat#readme",
-  "devDependencies": {
-    "@biomejs/biome": "2.5.15",
-    "@tailwindcss/vite": "^4.3.3",
-    "tailwindcss": "^4.3.3",
-    "vite": "^8.3.4"
-  }
+	"name": "sat",
+	"version": "1.0.0",
+	"private": true,
+	"description": "Sistema Web acadêmico para simulação de serviços financeiros, com foco em câmbio de moedas e empréstimos.",
+	"scripts": {
+		"dev": "next dev",
+		"build": "next build",
+		"start": "next start",
+		"typecheck": "tsc --noEmit",
+		"check": "biome check .",
+		"check:fix": "biome check --write .",
+		"format": "biome format --write ."
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/EmanuelVictorSat/sat.git"
+	},
+	"keywords": [],
+	"author": "",
+	"license": "ISC",
+	"bugs": {
+		"url": "https://github.com/EmanuelVictorSat/sat/issues"
+	},
+	"homepage": "https://github.com/EmanuelVictorSat/sat#readme",
+	"engines": {
+		"node": ">=20.9.0"
+	},
+	"dependencies": {
+		"next": "^16.0.0",
+		"react": "^19.2.0",
+		"react-dom": "^19.2.0"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "2.5.15",
+		"@tailwindcss/postcss": "^4.3.3",
+		"@types/node": "^22.0.0",
+		"@types/react": "^19.0.0",
+		"@types/react-dom": "^19.0.0",
+		"tailwindcss": "^4.3.3",
+		"typescript": "^5.9.0"
+	}
 }

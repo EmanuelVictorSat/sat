@@ -1,14 +1,20 @@
-# Dependências e cache do Vite
+# Dependências
 node_modules/
-.vite/
-.vite-temp/
+
+# Next.js
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
 
 # Build
 dist/
+build/
 
 # Ambiente e logs
 .env
 .env.*
+!.env.example
 *.log
 npm-debug.log*
 
