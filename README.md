@@ -46,15 +46,16 @@ Projeto desenvolvido individualmente.
 - **Quadro Kanban:** [Disponível no Github projects](https://github.com/EmanuelVictorSat/sat/projects).
 - **Documentação complementar:** a organizar na pasta `docs/`.
 
-## 5. Páginas / Telas da Aplicação (GitHub Pages)
+## 5. Páginas / Telas da Aplicação
 
-Telas existentes no projeto:
+Rotas do App Router (`src/app`):
 
-- [Página inicial](index.html)
-- [Dashboard](dashboard.html)
-- [Câmbio](cambio.html)
-- [Empréstimos](emprestimos.html)
-
+- Página inicial: `/`
+- Login: `/login`
+- Cadastro: `/cadastro`
+- Câmbio: `/cambio`
+- Empréstimos: `/emprestimos`
+- Dashboard: `/dashboard`
 
 ## 6. Funcionalidades Planejadas (Features)
 
@@ -82,11 +83,44 @@ As operações e os saldos serão fictícios, mesmo quando forem utilizadas cota
 
 ## 8. Tecnologias
 
-- **HTML, CSS e JavaScript:** interface e interatividade.
-- **Vite:** ferramenta de desenvolvimento.
+- **Next.js (App Router), React e TypeScript (strict):** interface e interatividade.
+- **Tailwind CSS 4:** estilos, com a identidade visual (preto, branco, verde-limão e fonte Orbitron) definida em `src/app/globals.css`.
+- **Biome:** lint, formatação e organização de imports.
 - **Python:** backend planejado.
 - **AwesomeAPI:** consulta de cotações.
 - **JSON / Supabase:** alternativas de persistência a serem definidas conforme a evolução do projeto.
+
+## 9. Executando o projeto
+
+Requer Node.js 20.9 ou superior.
+
+```bash
+npm install
+npm run dev        # desenvolvimento em http://localhost:3000
+npm run build      # build de produção
+npm run start      # serve o build de produção
+npm run typecheck  # tsc --noEmit
+npm run check      # Biome (lint + formatação)
+npm run check:fix  # aplica as correções automáticas do Biome
+```
+
+## 10. Estrutura de pastas
+
+```
+src/
+  app/              rotas do App Router, layout global e globals.css
+  components/
+    layout/         Header, Footer, NavLink, PageContainer, PageHeader
+    ui/             Button, TextField/SelectField, FormAlert, TextLink
+  features/
+    auth/           formulários de login e cadastro
+    cambio/         cotações, simulador e resultado
+    loans/          opções e simulação de empréstimo
+    dashboard/      conteúdo do dashboard
+  lib/              storage (localStorage simulado), formatação e utilitários
+  styles/           cambio.css, importado pela rota /cambio
+legacy/             páginas HTML/JS originais, apenas como referência
+```
 
 ---
 
