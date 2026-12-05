@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { brl } from "@/lib/format";
 import { findLoanOption, loanOptions } from "@/lib/loans";
-import { getSession } from "@/lib/storage";
+import { createClient } from "@/lib/supabase/client";
 import { LoanOptions } from "./loan-options";
 
 // Simulação de empréstimo da página /emprestimos
@@ -12,10 +12,16 @@ export function LoanRequest() {
 	const router = useRouter();
 	const titleId = useId();
 	const [selectedId, setSelectedId] = useState(loanOptions[0].id);
+	const [enviando, setEnviando] = useState(false);
 	const selected = findLoanOption(selectedId);
 
-	function handleRequest() {
-		if (!getSession()) {
+	async function handleRequest() {
+		const supabase = createClient();
+		const {
+			data: { user },
+		} = await supabase.auth.getUser();
+
+		if (!user) {
 			const cadastrar = confirm(
 				"Você precisa ter uma conta para solicitar um empréstimo. Deseja se cadastrar agora?",
 			);
@@ -24,7 +30,27 @@ export function LoanRequest() {
 			return;
 		}
 
-		alert("Você está conectado e pode continuar com a solicitação.");
+		setEnviando(true);
+
+		// user_id é preenchido pelo banco (auth.uid()) e a RLS só aceita o próprio.
+		const { error } = await supabase.from("loan_requests").insert({
+			valor: selected.amount,
+			parcelas: selected.installments,
+			valor_parcela: selected.installmentValue,
+		});
+
+		setEnviando(false);
+
+		if (error) {
+			console.error("[emprestimo] insert falhou:", error.code, error.message);
+			alert("Não foi possível registrar a solicitação. Tente novamente.");
+			return;
+		}
+
+		alert(
+			"Solicitação simulada registrada! Você pode acompanhá-la no dashboard.",
+		);
+		router.push("/dashboard");
 	}
 
 	return (
@@ -56,9 +82,10 @@ export function LoanRequest() {
 				<button
 					type="button"
 					onClick={handleRequest}
-					className="mt-6 inline-block cursor-pointer rounded-full border-2 border-preto bg-preto px-6 py-3 font-semibold text-limao transition-colors hover:bg-transparent hover:text-preto focus-visible:outline-preto"
+					disabled={enviando}
+					className="mt-6 inline-block cursor-pointer rounded-full border-2 border-preto bg-preto px-6 py-3 font-semibold text-limao transition-colors hover:bg-transparent hover:text-preto focus-visible:outline-preto disabled:cursor-wait disabled:opacity-60"
 				>
-					Solicitar este valor
+					{enviando ? "Enviando..." : "Solicitar este valor"}
 				</button>
 			</div>
 		</section>

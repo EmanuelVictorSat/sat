@@ -5,25 +5,41 @@ import { useRouter } from "next/navigation";
 import { type SyntheticEvent, useState } from "react";
 import { TextField } from "@/components/ui/field";
 import { FormAlert } from "@/components/ui/form-alert";
-import { login } from "@/lib/storage";
+import { cpfToEmail } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/client";
 
 export function LoginForm() {
 	const router = useRouter();
 	const [erro, setErro] = useState<string | null>(null);
+	const [enviando, setEnviando] = useState(false);
 
-	function handleSubmit(event: SyntheticEvent<HTMLFormElement>) {
+	async function handleSubmit(event: SyntheticEvent<HTMLFormElement>) {
 		event.preventDefault();
 
 		const dados = new FormData(event.currentTarget);
 		const cpf = String(dados.get("cpf") ?? "");
 		const senha = String(dados.get("senha") ?? "");
 
-		if (!login(cpf, senha)) {
-			setErro("CPF ou senha incorretos.");
+		setErro(null);
+		setEnviando(true);
+
+		const { error } = await createClient().auth.signInWithPassword({
+			email: cpfToEmail(cpf),
+			password: senha,
+		});
+
+		if (error) {
+			setEnviando(false);
+
+			if (error.code === "invalid_credentials") {
+				setErro("CPF ou senha incorretos.");
+			} else {
+				console.error("[login] signIn falhou:", error.code, error.message);
+				setErro("Não foi possível entrar agora. Tente novamente.");
+			}
 			return;
 		}
 
-		setErro(null);
 		router.push("/dashboard");
 	}
 
@@ -54,8 +70,12 @@ export function LoginForm() {
 
 			<FormAlert message={erro} />
 
-			<button type="submit" className="btn w-full cursor-pointer font-bold">
-				Entrar
+			<button
+				type="submit"
+				disabled={enviando}
+				className="btn w-full cursor-pointer font-bold disabled:cursor-wait disabled:opacity-60"
+			>
+				{enviando ? "Entrando..." : "Entrar"}
 			</button>
 
 			<p className="text-center text-sm text-cinza">
@@ -69,8 +89,8 @@ export function LoginForm() {
 			</p>
 
 			<p className="text-center text-xs text-cinza">
-				Projeto acadêmico: o acesso é uma simulação feita neste navegador e não
-				oferece segurança real.
+				Projeto acadêmico: todas as operações são simuladas e não envolvem
+				dinheiro real.
 			</p>
 		</form>
 	);
