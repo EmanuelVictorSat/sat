@@ -5,111 +5,86 @@ import { useRouter } from "next/navigation";
 import { type SyntheticEvent, useId, useState } from "react";
 import { SelectField, TextField } from "@/components/ui/field";
 import { FormAlert } from "@/components/ui/form-alert";
-import { createUser, findUserByCpf } from "@/lib/storage";
+import { cpfToEmail } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/client";
+import { validateCadastro } from "@/lib/validation";
 
 const legendClass = "mb-4 font-display text-lg font-semibold";
+
+function mensagemDeErro(error: { code?: string; message: string }) {
+	if (error.code === "user_already_exists") {
+		return "Já existe um cadastro com este CPF.";
+	}
+
+	console.error("[cadastro] signUp falhou:", error.code, error.message);
+
+	// O gatilho do banco recusa e-mail repetido ou dados inválidos.
+	if (error.message.includes("Database error")) {
+		return "Não foi possível realizar o cadastro. Verifique se o e-mail já não está cadastrado.";
+	}
+
+	return "Não foi possível realizar o cadastro.";
+}
 
 export function RegisterForm() {
 	const router = useRouter();
 	const termosId = useId();
 	const [erro, setErro] = useState<string | null>(null);
+	const [enviando, setEnviando] = useState(false);
 
-	function handleSubmit(event: SyntheticEvent<HTMLFormElement>) {
+	async function handleSubmit(event: SyntheticEvent<HTMLFormElement>) {
 		event.preventDefault();
 
 		const form = event.currentTarget;
-		const dados = new FormData(form);
-		const campo = (nome: string) => String(dados.get(nome) ?? "");
 
 		setErro(null);
-
-		const cpf = campo("cpf").replace(/\D/g, "");
-		const nome = campo("nome").trim();
-		const email = campo("email").trim();
-		const senha = campo("senha");
-		const confirmarSenha = campo("confirmarSenha");
-		const nascimento = campo("nascimento");
-		const renda = Number(campo("renda"));
 
 		if (!form.checkValidity()) {
 			form.reportValidity();
 			return;
 		}
 
-		if (nome.length < 3) {
-			setErro("Informe seu nome completo.");
+		// Mesmas regras do cadastro original (nome, CPF, senha, 18+, renda, termos).
+		const resultado = validateCadastro(new FormData(form));
+
+		if (!resultado.ok) {
+			setErro(Object.values(resultado.errors)[0]);
 			return;
 		}
 
-		if (cpf.length !== 11) {
-			setErro("Informe um CPF com 11 dígitos.");
+		const { data: dados } = resultado;
+		const supabase = createClient();
+
+		setEnviando(true);
+
+		// O perfil (public.profiles) é criado no banco por um gatilho, a partir
+		// destes metadados; o banco valida tudo de novo.
+		const { error } = await supabase.auth.signUp({
+			email: cpfToEmail(dados.cpf),
+			password: dados.senha,
+			options: {
+				data: {
+					nome: dados.nome,
+					cpf: dados.cpf,
+					email: dados.email,
+					telefone: dados.telefone,
+					nascimento: dados.nascimento,
+					renda: dados.renda,
+					tipo_renda: dados.tipoRenda,
+				},
+			},
+		});
+
+		if (error) {
+			setEnviando(false);
+			setErro(mensagemDeErro(error));
 			return;
 		}
 
-		if (findUserByCpf(cpf)) {
-			setErro("Já existe um cadastro com este CPF.");
-			return;
-		}
-
-		if (senha.length < 8 || !/[a-zA-Z]/.test(senha) || !/\d/.test(senha)) {
-			setErro(
-				"A senha deve ter pelo menos 8 caracteres, incluindo letras e números.",
-			);
-			return;
-		}
-
-		if (senha !== confirmarSenha) {
-			setErro("As senhas não coincidem.");
-			return;
-		}
-
-		const dataNascimento = new Date(`${nascimento}T00:00:00`);
-		const hoje = new Date();
-		let idade = hoje.getFullYear() - dataNascimento.getFullYear();
-
-		const aindaNaoFezAniversario =
-			hoje.getMonth() < dataNascimento.getMonth() ||
-			(hoje.getMonth() === dataNascimento.getMonth() &&
-				hoje.getDate() < dataNascimento.getDate());
-
-		if (aindaNaoFezAniversario) idade--;
-
-		if (!nascimento || idade < 18 || dataNascimento > hoje) {
-			setErro("É necessário ter 18 anos ou mais para abrir uma conta.");
-			return;
-		}
-
-		if (!Number.isFinite(renda) || renda < 0) {
-			setErro("Informe uma renda mensal válida.");
-			return;
-		}
-
-		if (dados.get("termos") !== "on") {
-			setErro("Você precisa aceitar os termos de uso.");
-			return;
-		}
-
-		try {
-			createUser({
-				nome,
-				cpf,
-				nascimento,
-				email,
-				telefone: campo("telefone").trim(),
-				renda,
-				tipoRenda: campo("tipoRenda"),
-				password: senha,
-			});
-
-			alert("Cadastro realizado! Agora você pode entrar.");
-			router.push("/login");
-		} catch (error) {
-			setErro(
-				error instanceof Error && error.message
-					? error.message
-					: "Não foi possível realizar o cadastro.",
-			);
-		}
+		// Mantém o fluxo original: depois do cadastro o usuário entra manualmente.
+		await supabase.auth.signOut();
+		alert("Cadastro realizado! Agora você pode entrar.");
+		router.push("/login");
 	}
 
 	return (
@@ -249,8 +224,12 @@ export function RegisterForm() {
 
 			<FormAlert message={erro} />
 
-			<button type="submit" className="btn w-full cursor-pointer font-bold">
-				Criar conta
+			<button
+				type="submit"
+				disabled={enviando}
+				className="btn w-full cursor-pointer font-bold disabled:cursor-wait disabled:opacity-60"
+			>
+				{enviando ? "Criando conta..." : "Criar conta"}
 			</button>
 
 			<p className="text-center text-sm text-cinza">
@@ -264,8 +243,8 @@ export function RegisterForm() {
 			</p>
 
 			<p className="text-center text-xs text-cinza">
-				Projeto acadêmico: os dados ficam salvos só neste navegador e a senha
-				não tem proteção real. Não use dados nem senhas verdadeiros.
+				Projeto acadêmico: todas as operações são simuladas e sem valor
+				financeiro. Não use dados pessoais verdadeiros.
 			</p>
 		</form>
 	);
