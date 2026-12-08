@@ -1,0 +1,49 @@
+{
+	"name": "sat",
+	"version": "2.0.0",
+	"private": true,
+	"description": "Sistema Web acadêmico para simulação de serviços financeiros, com foco em câmbio de moedas e empréstimos.",
+	"scripts": {
+		"dev": "next dev",
+		"build": "next build",
+		"start": "next start",
+		"typecheck": "tsc --noEmit",
+		"check": "biome check .",
+		"check:fix": "biome check --write .",
+		"format": "biome format --write ."
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/EmanuelVictorSat/sat.git"
+	},
+	"bugs": {
+		"url": "https://github.com/EmanuelVictorSat/sat/issues"
+	},
+	"homepage": "https://github.com/EmanuelVictorSat/sat#readme",
+	"author": "Emanuel Victor Ribeiro Saturnino",
+	"license": "ISC",
+	"engines": {
+		"node": ">=20.9.0"
+	},
+	"dependencies": {
+		"@hookform/resolvers": "^5.2.0",
+		"@supabase/ssr": "^0.12.7",
+		"@supabase/supabase-js": "^2.120.0",
+		"@tanstack/react-query": "^5.0.0",
+		"next": "^16.0.0",
+		"react": "^19.2.0",
+		"react-dom": "^19.2.0",
+		"react-hook-form": "^7.50.0",
+		"zod": "^4.0.0",
+		"zustand": "^5.1.0"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "2.5.15",
+		"@tailwindcss/postcss": "^4.3.3",
+		"@types/node": "^22.0.0",
+		"@types/react": "^19.0.0",
+		"@types/react-dom": "^19.0.0",
+		"tailwindcss": "^4.3.3",
+		"typescript": "^5.9.0"
+	}
+}
