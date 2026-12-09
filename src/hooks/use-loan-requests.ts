@@ -9,6 +9,7 @@ import {
 	listLoanRequests,
 } from "@/services/loans.service";
 import type { LoanRequest } from "@/types/models";
+import { invalidateWallet } from "./use-wallet";
 
 export const loanRequestsKey = (userId?: string) =>
 	["loan-requests", userId] as const;
@@ -29,8 +30,11 @@ export function useCreateLoanRequest() {
 
 	return useMutation({
 		mutationFn: (option: LoanOption) => createLoanRequest(option),
-		onSuccess: () =>
-			queryClient.invalidateQueries({ queryKey: loanRequestsKey(user?.id) }),
+		onSuccess: () => {
+			queryClient.invalidateQueries({ queryKey: loanRequestsKey(user?.id) });
+			// o valor do empréstimo entra na carteira
+			invalidateWallet(queryClient, user?.id);
+		},
 	});
 }
 
@@ -54,6 +58,10 @@ export function useDeleteLoanRequest() {
 			if (context?.previous)
 				queryClient.setQueryData(queryKey, context.previous);
 		},
-		onSettled: () => queryClient.invalidateQueries({ queryKey }),
+		onSettled: () => {
+			queryClient.invalidateQueries({ queryKey });
+			// o cancelamento estorna o valor da carteira
+			invalidateWallet(queryClient, user?.id);
+		},
 	});
 }
