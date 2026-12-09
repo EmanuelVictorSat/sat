@@ -24,6 +24,35 @@ export type LoanRequest = {
 	created_at: string;
 };
 
+export type Wallet = {
+	user_id: string;
+	brl: number;
+	usd: number;
+	eur: number;
+	emprestimo: number;
+	updated_at: string;
+};
+
+export type TransactionType =
+	| "saldo_inicial"
+	| "emprestimo"
+	| "cancelamento_emprestimo"
+	| "compra"
+	| "venda";
+
+export type Transaction = {
+	id: string;
+	user_id: string;
+	tipo: TransactionType;
+	moeda: Moeda | null;
+	quantidade: number | null;
+	cotacao: number | null;
+	// efeito em reais: positivo entra, negativo sai
+	valor_brl: number;
+	descricao: string | null;
+	created_at: string;
+};
+
 export type ExchangeOperation = {
 	id: string;
 	user_id: string;
