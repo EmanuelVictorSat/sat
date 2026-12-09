@@ -34,6 +34,7 @@ export function RegisterForm() {
 			email: "",
 			telefone: "",
 			renda: "",
+			saldoInicial: "",
 			senha: "",
 			confirmarSenha: "",
 			termos: false,
@@ -125,7 +126,7 @@ export function RegisterForm() {
 			</fieldset>
 
 			<fieldset>
-				<legend className={legendClass}>Renda</legend>
+				<legend className={legendClass}>Renda e saldo</legend>
 				<div className="grid gap-5 sm:grid-cols-2">
 					<TextField
 						label="Renda mensal (R$)"
@@ -151,6 +152,17 @@ export function RegisterForm() {
 							</option>
 						))}
 					</SelectField>
+
+					<TextField
+						fieldClassName="sm:col-span-2"
+						label="Saldo inicial da conta (R$)"
+						type="text"
+						inputMode="decimal"
+						placeholder="Ex.: 5000"
+						hint="Valor fictício que entra na sua conta em reais. Dólar e euro começam zerados."
+						error={errors.saldoInicial?.message}
+						{...register("saldoInicial")}
+					/>
 				</div>
 			</fieldset>
 

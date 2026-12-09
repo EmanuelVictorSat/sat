@@ -64,6 +64,14 @@ export const rendaField = z
 		"Informe uma renda mensal válida (ex.: 3500 ou 3500,50).",
 	);
 
+export const saldoInicialField = z
+	.string()
+	.trim()
+	.regex(REGEX.renda, "Informe um valor válido (ex.: 1000 ou 1000,50).")
+	.refine((value) => Number(value.replace(",", ".")) <= 1_000_000, {
+		message: "O saldo inicial pode ser de no máximo R$ 1.000.000.",
+	});
+
 export const tipoRendaField = z.enum(TIPOS_RENDA, {
 	error: "Selecione o tipo de renda.",
 });
