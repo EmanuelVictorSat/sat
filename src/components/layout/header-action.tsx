@@ -5,7 +5,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { LogoutButton } from "@/features/auth/logout-button";
 import { useAuth } from "@/providers/auth-provider";
 
-// Logado: "Dashboard" e "Sair". Visitante: "Abrir conta" (ou "Entrar", na
+// Logado: "Dashboard", "Meu perfil" e "Sair". Visitante: "Abrir conta" (ou "Entrar", na
 // tela de cadastro).
 export function HeaderAction() {
 	const pathname = usePathname();
@@ -15,8 +15,11 @@ export function HeaderAction() {
 
 	if (user) {
 		return (
-			<div className="flex items-center gap-3">
+			<div className="flex flex-wrap items-center gap-3">
 				<ButtonLink href="/dashboard">Dashboard</ButtonLink>
+				<ButtonLink href="/perfil" variant="outline">
+					Meu perfil
+				</ButtonLink>
 				<LogoutButton />
 			</div>
 		);
