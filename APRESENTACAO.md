@@ -52,12 +52,15 @@ página (app/)  →  feature (features/)  →  hook (hooks/)  →  service (serv
 
 Também há `loan_requests` (create, read, delete) e `profiles` (read, update).
 
+**Carteira (`wallets` + `transactions`):** o saldo nunca é alterado pelo front-end. Compra e venda chamam a função `realizar_cambio` via `supabase.rpc` (`services/wallet.service.ts`), que confere o saldo, atualiza a carteira e grava o extrato numa única transação. O empréstimo credita os reais por um gatilho (`handle_loan_change`). As regras de negócio que vêm do banco ("Saldo insuficiente...") aparecem para o usuário pelo `dbBusinessMessage`.
+
 **Demonstração:**
 1. Acesse `/dashboard` sem login → redireciona para `/login?next=/dashboard`.
 2. Faça o cadastro → login → volta ao dashboard.
 3. Faça o CRUD do câmbio inteiro.
 4. Clique em "Sair" e tente voltar ao `/dashboard`: o acesso é bloqueado.
-5. (Opcional) Rode `rls_exchange_test.sql` no SQL Editor e mostre o resultado "TODOS OS TESTES DE CÂMBIO PASSARAM".
+5. Mostre a carteira: em `/cambio`, compre dólares e veja os cards mudarem; peça um empréstimo e veja o saldo em reais subir; abra `/perfil` e filtre o extrato.
+6. (Opcional) Rode `rls_exchange_test.sql` no SQL Editor e mostre o resultado "TODOS OS TESTES DE CÂMBIO PASSARAM".
 
 ---
 
@@ -70,7 +73,8 @@ Também há `loan_requests` (create, read, delete) e `profiles` (read, update).
 |---|---|
 | `TextField` / `SelectField` | todos os formulários (login, cadastro, perfil, simulador, edição de câmbio) |
 | `Button` / `ButtonLink` (variantes `primary`, `outline`, `danger`) | app inteiro |
-| `Card` | perfil, empréstimos e histórico de câmbio |
+| `Card` | perfil, empréstimos, histórico de câmbio e extrato |
+| `BalanceCards` (normal e `compact`) | dashboard, `/perfil` e simulador de câmbio |
 | `ConfirmButton` | cancelar empréstimo e excluir operação de câmbio |
 | `FormAlert`, `Toaster`, `TextLink` | feedback e navegação |
 | `LoanOptions` (variantes `light`/`dark`) | página inicial e `/emprestimos` |
@@ -119,6 +123,7 @@ Também há `loan_requests` (create, read, delete) e `profiles` (read, update).
 - **Atualização automática:** as cotações são buscadas de novo a cada 60 s (`refetchInterval` em `use-cotacoes.ts`).
 - **Atualização otimista:** ao excluir, o item some na hora e volta se der erro (`onMutate`/`onError`/`onSettled`).
 - **Sincronização sem nova consulta:** no update, a resposta do banco substitui o item no cache (`setQueryData`).
+- **Invalidação em cadeia:** qualquer compra, venda ou empréstimo chama `invalidateWallet` (`hooks/use-wallet.ts`), e os cards de saldo e o extrato se atualizam sozinhos em todas as telas.
 - **Limpeza no logout:** o `AuthProvider` chama `queryClient.clear()` no evento `SIGNED_OUT`.
 
 **Por que Zustand para as notificações?** Qualquer componente, hook ou callback dispara um aviso com `toast.success(...)`, sem passar props e sem envolver a árvore em mais um Provider.

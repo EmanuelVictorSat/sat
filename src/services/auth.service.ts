@@ -40,6 +40,7 @@ export async function signUp(input: CadastroInput) {
 				nascimento: input.nascimento,
 				renda: parseDecimal(input.renda),
 				tipo_renda: input.tipoRenda,
+				saldo_inicial: parseDecimal(input.saldoInicial),
 			},
 		},
 	});

@@ -1,7 +1,7 @@
 import type { LoanOption } from "@/lib/loans";
 import { createClient } from "@/lib/supabase/client";
 import type { LoanRequest } from "@/types/models";
-import { ServiceError } from "./errors";
+import { dbBusinessMessage, ServiceError } from "./errors";
 
 // READ: a RLS devolve apenas os pedidos do usuário logado.
 export async function listLoanRequests(): Promise<LoanRequest[]> {
@@ -49,6 +49,8 @@ export async function deleteLoanRequest(id: string): Promise<void> {
 
 	if (error) {
 		console.error("[loans] delete falhou:", error.code, error.message);
-		throw new ServiceError("Não foi possível cancelar a solicitação.");
+		throw new ServiceError(
+			dbBusinessMessage(error) ?? "Não foi possível cancelar a solicitação.",
+		);
 	}
 }

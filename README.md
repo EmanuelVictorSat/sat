@@ -62,6 +62,7 @@ Rotas do App Router (`src/app`):
 - Câmbio: `/cambio`
 - Empréstimos: `/emprestimos`
 - Dashboard (**rota protegida**, exige login): `/dashboard`
+- Meu perfil (**rota protegida**): `/perfil` — saldos, extrato e dados pessoais
 
 ## 6. Funcionalidades
 
@@ -72,6 +73,10 @@ Rotas do App Router (`src/app`):
 - Consulta de cotações ao vivo (AwesomeAPI) com cache e atualização automática.
 - Simulação de câmbio de USD e EUR para BRL (compra e venda, com taxa de serviço simulada), validada com React Hook Form + Zod.
 - Histórico de câmbio: o usuário logado salva simulações e depois edita ou exclui no dashboard.
+- **Carteira com saldos** em Real, Dólar, Euro e Empréstimos. O saldo em reais começa com o valor informado no cadastro; dólar e euro começam zerados.
+- **Compra e venda de moeda** no `/cambio` ("Comprar agora" / "Vender agora"), que atualizam os saldos na hora.
+- **Empréstimos creditam o valor em reais** e somam no card "Empréstimos". Cancelar estorna o valor, se ainda houver saldo.
+- **Extrato** em `/perfil` com filtros: todas, compras, vendas e empréstimos.
 - Avisos (toasts) de sucesso e erro em todas as operações, com confirmação em dois cliques antes de apagar.
 - Simulação de empréstimos e cálculo de parcelas.
 - **CRUD no Supabase:**
@@ -81,13 +86,13 @@ Rotas do App Router (`src/app`):
 
 **Planejadas**
 
-- Consulta e atualização de saldos simulados.
 - Acompanhamento e pagamento simulado de parcelas.
 
 ## 7. Dados e segurança
 
 - As cotações vêm da **AwesomeAPI**. Se ela falhar, o sistema usa valores de referência.
 - Os dados de usuários e solicitações ficam no **Supabase (PostgreSQL)**.
+- **Saldos só mudam dentro do banco:** o usuário apenas lê `wallets` e `transactions`. Compra e venda passam pela função `realizar_cambio` (chamada com `supabase.rpc`), e os empréstimos por um gatilho. Os dois travam a carteira (`FOR UPDATE`) e impedem saldo negativo.
 - O Supabase Auth autentica por e-mail; para manter o login por CPF, cada conta usa o e-mail sintético `<cpf>@<domínio>` (o e-mail real fica em `public.profiles`).
 - A segurança dos dados vem da **RLS (Row Level Security)**: cada usuário só enxerga e altera os próprios registros. O front-end usa apenas a chave pública (*publishable*).
 - As operações e os saldos são fictícios, mesmo quando são usadas cotações reais.
@@ -126,8 +131,10 @@ npm run check:fix  # aplica as correções automáticas do Biome
 4. No **SQL Editor**, rode, nesta ordem:
    1. `supabase/migrations/20261204000000_init_profiles_loans.sql`
    2. `supabase/migrations/20261208000000_exchange_operations.sql`
-   3. `supabase/tests/rls_test.sql` (deve terminar com "TODOS OS TESTES PASSARAM")
-   4. `supabase/tests/rls_exchange_test.sql` (deve terminar com "TODOS OS TESTES DE CÂMBIO PASSARAM")
+   3. `supabase/migrations/20261209000000_wallets_transactions.sql`
+   4. `supabase/tests/rls_test.sql` (deve terminar com "TODOS OS TESTES PASSARAM")
+   5. `supabase/tests/rls_exchange_test.sql` (deve terminar com "TODOS OS TESTES DE CÂMBIO PASSARAM")
+   6. `supabase/tests/rls_wallet_test.sql` (deve terminar com "TODOS OS TESTES DE CARTEIRA PASSARAM")
 
    Os testes rodam dentro de uma transação com `ROLLBACK` e não gravam nada.
 
@@ -145,11 +152,13 @@ src/
     auth/           formulários de login e cadastro, botão de logout
     cambio/         cotações, simulador, resultado e histórico (lista + edição)
     loans/          opções, simulação, solicitação e lista de empréstimos
-    dashboard/      perfil do usuário (visualização e edição)
+    dashboard/      dashboard e cartão de perfil (visualização e edição)
+    perfil/         página "Meu perfil"
+    wallet/         cards de saldo e extrato de operações
   hooks/            hooks do TanStack Query (perfil, empréstimos e câmbio)
   providers/        QueryProvider e AuthProvider (Context API)
   schemas/          schemas Zod e expressões regulares de validação
-  services/         acesso ao Supabase (auth, perfil, empréstimos e câmbio)
+  services/         acesso ao Supabase (auth, perfil, empréstimos, câmbio e carteira)
   stores/           stores do Zustand (notificações)
   types/            tipos dos modelos do banco
   lib/              utilitários (formatação, máscaras, datas) e clientes Supabase

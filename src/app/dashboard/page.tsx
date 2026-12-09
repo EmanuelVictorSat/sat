@@ -19,7 +19,7 @@ export default async function DashboardPage() {
 	if (!user) redirect("/login?next=/dashboard");
 
 	return (
-		<PageContainer size="md">
+		<PageContainer size="lg">
 			<DashboardContent />
 		</PageContainer>
 	);

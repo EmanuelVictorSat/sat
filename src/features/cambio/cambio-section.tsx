@@ -3,12 +3,15 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { Button } from "@/components/ui/button";
 import { SelectField, TextField } from "@/components/ui/field";
 import { FormAlert } from "@/components/ui/form-alert";
 import { TextLink } from "@/components/ui/text-link";
+import { BalanceCards } from "@/features/wallet/balance-cards";
 import { useCreateExchangeOperation } from "@/hooks/use-exchange-operations";
+import { useExecuteExchange, useWallet } from "@/hooks/use-wallet";
 import { cx } from "@/lib/cx";
-import { parseDecimal } from "@/lib/format";
+import { money, parseDecimal } from "@/lib/format";
 import { useAuth } from "@/providers/auth-provider";
 import {
 	MOEDA_LABELS,
@@ -43,6 +46,8 @@ export function CambioSection() {
 	const { user, loading } = useAuth();
 	const { data, isPending, isError } = useCotacoes();
 	const createOperation = useCreateExchangeOperation();
+	const executeExchange = useExecuteExchange();
+	const { data: wallet } = useWallet();
 	const [erro, setErro] = useState<string | null>(null);
 	const [precisaLogin, setPrecisaLogin] = useState(false);
 
@@ -79,6 +84,45 @@ export function CambioSection() {
 	const quantidadeValida = quantidadeSchema.safeParse(quantidade).success;
 	const qtd = quantidadeValida ? parseDecimal(quantidade) : null;
 	const simulacao = qtd ? simular(cotacoes[moeda], operacao, qtd) : null;
+
+	// Aviso antecipado de saldo (o banco confere de novo ao executar).
+	let semSaldo: string | null = null;
+	if (wallet && simulacao && qtd) {
+		const saldoMoeda = moeda === "USD" ? wallet.usd : wallet.eur;
+		if (operacao === "compra" && simulacao.total > wallet.brl) {
+			semSaldo = `Saldo em reais insuficiente (disponível: ${money(wallet.brl, "BRL")}).`;
+		} else if (operacao === "venda" && qtd > saldoMoeda) {
+			semSaldo = `Saldo em ${moeda} insuficiente (disponível: ${money(saldoMoeda, moeda)}).`;
+		}
+	}
+
+	// Executa a compra/venda: mexe nos saldos e entra no extrato.
+	async function onExecute(values: SimuladorInput) {
+		setErro(null);
+
+		if (!user) {
+			setPrecisaLogin(true);
+			return;
+		}
+
+		try {
+			await executeExchange.mutateAsync({
+				operacao: values.operacao,
+				moeda: values.moeda,
+				quantidade: values.quantidade,
+				cotacao: cotacoes[values.moeda][values.operacao],
+			});
+			toast.success(
+				values.operacao === "compra"
+					? `Compra de ${values.quantidade} ${values.moeda} realizada.`
+					: `Venda de ${values.quantidade} ${values.moeda} realizada.`,
+			);
+			resetField("quantidade");
+			resetField("descricao");
+		} catch (error) {
+			setErro(errorMessage(error, "Não foi possível realizar a operação."));
+		}
+	}
 
 	async function onSubmit(values: SimuladorInput) {
 		setErro(null);
@@ -123,8 +167,10 @@ export function CambioSection() {
 			</div>
 
 			{/* Simulador */}
-			<form className="simulador" onSubmit={handleSubmit(onSubmit)} noValidate>
+			<form className="simulador" onSubmit={handleSubmit(onExecute)} noValidate>
 				<h2>Simulador</h2>
+
+				{user ? <BalanceCards compact /> : null}
 
 				<fieldset className="operacao">
 					<legend className="sr-only">Tipo de operação</legend>
@@ -186,24 +232,43 @@ export function CambioSection() {
 
 				{precisaLogin && !user ? (
 					<p className="text-sm">
-						Entre na sua conta para salvar simulações.{" "}
+						Entre na sua conta para comprar, vender ou salvar simulações.{" "}
 						<TextLink href="/login?next=/cambio">Entrar</TextLink> ou{" "}
 						<TextLink href="/cadastro">abrir conta</TextLink>.
 					</p>
 				) : null}
 
-				<button
-					type="submit"
-					className="btn disabled:cursor-not-allowed disabled:opacity-60"
-					disabled={loading || isSubmitting}
-				>
-					{isSubmitting ? "Salvando..." : "Salvar simulação"}
-				</button>
+				{semSaldo ? <FormAlert message={semSaldo} /> : null}
+
+				<div className="flex flex-col gap-3">
+					<Button
+						type="submit"
+						className="w-full"
+						disabled={loading || isSubmitting || Boolean(semSaldo)}
+					>
+						{executeExchange.isPending
+							? "Processando..."
+							: operacao === "compra"
+								? "Comprar agora"
+								: "Vender agora"}
+					</Button>
+					<Button
+						variant="outline"
+						className="w-full"
+						disabled={loading || isSubmitting}
+						onClick={handleSubmit(onSubmit)}
+					>
+						{createOperation.isPending
+							? "Salvando..."
+							: "Só salvar a simulação"}
+					</Button>
+				</div>
 
 				{user ? (
 					<p className="text-center text-xs text-cinza">
-						As simulações salvas ficam no seu{" "}
-						<TextLink href="/dashboard">dashboard</TextLink>.
+						Operações realizadas aparecem no{" "}
+						<TextLink href="/perfil">seu perfil</TextLink>; simulações salvas,
+						no <TextLink href="/dashboard">dashboard</TextLink>.
 					</p>
 				) : null}
 			</form>

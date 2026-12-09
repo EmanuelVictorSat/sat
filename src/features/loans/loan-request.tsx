@@ -89,9 +89,9 @@ export function LoanRequest() {
 						<>
 							<FormAlert
 								variant="sucesso"
-								message="Solicitação registrada! Ela é apenas uma simulação."
+								message={`Empréstimo aprovado! ${brl(selected.amount)} foram creditados no seu saldo em reais.`}
 							/>
-							<TextLink href="/dashboard">Ver minhas solicitações</TextLink>
+							<TextLink href="/perfil">Ver meus saldos</TextLink>
 						</>
 					) : null}
 

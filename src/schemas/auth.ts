@@ -5,6 +5,7 @@ import {
 	nascimentoField,
 	nomeField,
 	rendaField,
+	saldoInicialField,
 	senhaField,
 	telefoneField,
 	tipoRendaField,
@@ -26,6 +27,7 @@ export const cadastroSchema = z
 		telefone: telefoneField,
 		renda: rendaField,
 		tipoRenda: tipoRendaField,
+		saldoInicial: saldoInicialField,
 		senha: senhaField,
 		confirmarSenha: z.string().min(1, "Confirme sua senha."),
 		termos: z.boolean().refine((value) => value === true, {

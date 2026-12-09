@@ -3,7 +3,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { getSupabaseEnv } from "./env";
 
 // Rotas que exigem sessão e rotas que só fazem sentido sem sessão.
-const PROTECTED_PREFIXES = ["/dashboard"];
+const PROTECTED_PREFIXES = ["/dashboard", "/perfil"];
 const GUEST_ONLY_PREFIXES = ["/login", "/cadastro"];
 
 const matches = (pathname: string, prefixes: string[]) =>
